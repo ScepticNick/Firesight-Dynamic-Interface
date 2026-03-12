@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FireSight Rescue Interface</title>
+
+  <!-- Google Fonts & Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Rubik:ital,wght@0,300..900;1,300..900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <style>
+    body {
+      background-color: #111;
+      font-family: 'Rubik', sans-serif;
+      color: white;
+      margin: 20px;
+      text-align: center;
+    }
+
+    #header {
+      display: flex;
+      align-items: center;
+      border: 2px solid white;
+      border-radius: 10px;
+      padding: 10px;
+      justify-content: flex-start;
+      gap: 10px;
+    }
+
+    .header_item h1 {
+      margin: 0;
+      font-weight: 500;
+    }
+
+    .tab {
+      border: 2px solid white;
+      border-radius: 10px;
+      margin-top: 15px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    #status {
+      font-size: 2rem;
+      margin: 20px;
+      transition: color 0.5s ease;
+    }
+
+    #video-feed {
+      border: 4px solid #333;
+      border-radius: 5px;
+      margin-bottom: 15px;
+    }
+
+    .nav_toggle {
+      border: none;
+      border-radius: 100%;
+      background-color: white;
+      width: fit-content;
+      height: fit-content;
+      margin-top: 10px;
+    }
+
+    .nav_toggle i {
+      color: darkorange;
+      margin: 10px;
+      font-size: 25px;
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <div id="header">
+    <div class="header_item">
+      <img src="{{ url_for('static', filename='images/cityu patent comp logo_orange.png') }}" height="40">
+    </div>
+    <div class="header_item">
+      <h1>FireSight Rescue Interface</h1>
+    </div>
+  </div>
+
+  <!-- Main Interface -->
+  <div class="tab">
+    <h2 id="status">No data yet...</h2>
+    <img id="video-feed" src="{{ url_for('video_feed') }}" width="640" height="480" alt="Live Feed">
+
+    <button type="button" class="nav_toggle">
+      <i class="fa-regular fa-window-restore"></i>
+    </button>
+  </div>
+
+  <script>
+async function pollState() {
+  try {
+    const res = await fetch('/state', { cache: 'no-store' });
+    const data = await res.json();
+    const statusElem = document.getElementById('status');
+    const videoElem = document.getElementById('video-feed');
+
+    if (data.page === 2) {
+      statusElem.textContent = "Low Light Mode – Depth Camera Active";
+      statusElem.style.color = "yellow";
+    } else if (data.page === 1) {
+      statusElem.textContent = "Human Detected!";
+      statusElem.style.color = "red";
+    } else {
+      statusElem.textContent = "No Human Detected";
+      statusElem.style.color = "lightgreen";
+    }
+
+    // 🔁 Optionally cache-bust the video stream
+    const currentSrc = videoElem.src.split('?')[0];
+    videoElem.src = `${currentSrc}?t=${Date.now()}`;
+
+  } catch (err) {
+    console.error("State polling failed:", err);
+  }
+
+  setTimeout(pollState, 1000);
+}
+
+pollState();
+</script>
+
+</body>
+</html>
